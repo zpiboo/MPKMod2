@@ -22,6 +22,9 @@
   "entrypoints": {
     "main": [
       "io.github.kurrycat.mpkmod.compatibility.fabric_1_15_2.MPKMod"
+    ],
+    "modmenu": [
+      "io.github.kurrycat.mpkmod.compatibility.fabric_1_15_2.MPKModMenu"
     ]
   },
   "mixins": [

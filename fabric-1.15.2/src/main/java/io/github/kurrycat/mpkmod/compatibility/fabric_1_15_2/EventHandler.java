@@ -16,6 +16,8 @@ import net.minecraft.client.options.GameOptions;
 import net.minecraft.client.options.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Util;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -135,25 +137,32 @@ public class EventHandler {
 
     public void onClientTickEnd(MinecraftClient mc) {
         if (mc.isPaused() || mc.world == null) return;
-        ClientPlayerEntity mcPlayer = mc.player;
+        Entity cameraEntity = mc.cameraEntity;
 
-        if (mcPlayer != null) {
-            Box playerBB = mcPlayer.getBoundingBox();
-            new Player()
-                    .setPos(new Vector3D(mcPlayer.getX(), mcPlayer.getY(), mcPlayer.getZ()))
-                    .setLastPos(new Vector3D(mcPlayer.prevX, mcPlayer.prevY, mcPlayer.prevZ))
-                    .setMotion(new Vector3D(mcPlayer.getVelocity().x, mcPlayer.getVelocity().y, mcPlayer.getVelocity().z))
-                    .setRotation(mcPlayer.getRotationClient().y, mcPlayer.getRotationClient().x)
-                    .setOnGround(mcPlayer.onGround)
-                    .setSprinting(mcPlayer.isSprinting())
+        if (cameraEntity != null) {
+            Box playerBB = cameraEntity.getBoundingBox();
+
+            Player mpkPlayer = new Player()
+                    .setPos(new Vector3D(cameraEntity.getX(), cameraEntity.getY(), cameraEntity.getZ()))
+                    .setLastPos(new Vector3D(cameraEntity.prevX, cameraEntity.prevY, cameraEntity.prevZ))
+                    .setMotion(new Vector3D(cameraEntity.getVelocity().x, cameraEntity.getVelocity().y, cameraEntity.getVelocity().z))
+                    .setRotation(cameraEntity.getRotationClient().y, cameraEntity.getRotationClient().x)
+                    .setOnGround(cameraEntity.onGround)
+                    .setSprinting(cameraEntity.isSprinting())
                     .setBoundingBox(new BoundingBox3D(
                             new Vector3D(playerBB.x1, playerBB.y1, playerBB.z1),
                             new Vector3D(playerBB.x2, playerBB.y2, playerBB.z2)
                     ))
-                    .setFlying(mcPlayer.abilities.flying)
+                    .setFlying(false)
                     .constructKeyInput()
-                    .setKeyMSList(timeQueue)
-                    .buildAndSave();
+                    .setKeyMSList(timeQueue);
+
+            if (cameraEntity instanceof PlayerEntity) {
+                mpkPlayer.setFlying(((PlayerEntity) cameraEntity).abilities.flying);
+            }
+
+            mpkPlayer.buildAndSave();
+
             timeQueue.clear();
         }
 
@@ -161,7 +170,7 @@ public class EventHandler {
         ClientPlayNetworkHandler nh = MinecraftClient.getInstance().getNetworkHandler();
         if (nh != null) {
             nh.getPlayerList().stream()
-                    .filter(playerInfo -> mcPlayer != null && playerInfo.getProfile().getId().equals(mcPlayer.getUuid()))
+                    .filter(playerInfo -> cameraEntity != null && playerInfo.getProfile().getId().equals(cameraEntity.getUuid()))
                     .findFirst().ifPresent(playerInfo -> Minecraft.ping = playerInfo.getLatency());
         }
 
