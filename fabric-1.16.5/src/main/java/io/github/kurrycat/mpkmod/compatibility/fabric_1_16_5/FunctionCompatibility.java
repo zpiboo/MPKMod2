@@ -21,6 +21,8 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Util;
@@ -454,5 +456,39 @@ public class FunctionCompatibility implements FunctionHolder,
 
     public void endSection() {
         MinecraftClient.getInstance().getProfiler().pop();
+    }
+
+    @Override
+    public Player.KeyInput getKeyInput() {
+        Entity cameraEntity = MinecraftClient.getInstance().getCameraEntity();
+        if (!(cameraEntity instanceof LivingEntity)) return new Player.KeyInput();
+        LivingEntity le = (LivingEntity) cameraEntity;
+
+        boolean w, a, s, d, sprint, sneak, jump = false;
+        if (cameraEntity instanceof ClientPlayerEntity) {
+            ClientPlayerEntity lp = (ClientPlayerEntity) cameraEntity;
+
+            w = lp.input.pressingForward;
+            a = lp.input.pressingLeft;
+            s = lp.input.pressingBack;
+            d = lp.input.pressingRight;
+
+            sprint = MinecraftClient.getInstance().options.keySprint.isPressed();
+            sneak = lp.input.sneaking;
+            jump = lp.input.jumping;
+        } else {
+            w = le.forwardSpeed > 0;
+            a = le.sidewaysSpeed > 0;
+            s = le.forwardSpeed < 0;
+            d = le.sidewaysSpeed < 0;
+
+            sprint = le.isSprinting();
+            sneak = le.isSneaking();
+            try {
+                jump = LivingEntity.class.getDeclaredField("jumping").getBoolean(le);
+            } catch (IllegalAccessException | NoSuchFieldException ignore) {}
+        }
+
+        return new Player.KeyInput(w, a, s, d, sprint, sneak, jump);
     }
 }
